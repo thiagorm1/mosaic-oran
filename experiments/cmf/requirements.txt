@@ -1,0 +1,3 @@
+# Optional plot generation and development tests; runner otherwise uses stdlib.
+matplotlib>=3.6,<4
+pytest>=8,<10

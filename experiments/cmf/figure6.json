@@ -1,0 +1,9 @@
+{
+  "source": "Adamczyk and Kliks, IEEE Communications Magazine, December 2023, Figure 6, p.205",
+  "doi": "10.1109/MCOM.018.2200752",
+  "modes": {
+    "disabled": {"user_satisfaction": 0.923, "handovers": 15701, "ping_pong_handovers": 12839, "radio_link_failures": 287, "call_blockages": 2832, "base_station_load": 0.821},
+    "prioritize_mro": {"user_satisfaction": 0.925, "handovers": 14493, "ping_pong_handovers": 11870, "radio_link_failures": 284, "call_blockages": 2905, "base_station_load": 0.830},
+    "prioritize_mlb": {"user_satisfaction": 0.930, "handovers": 15809, "ping_pong_handovers": 12875, "radio_link_failures": 308, "call_blockages": 2617, "base_station_load": 0.822}
+  }
+}

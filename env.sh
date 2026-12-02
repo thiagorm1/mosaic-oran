@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Ative com: source ./env.sh
+export ORANGE_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+export ORANGE_PREFIX="$ORANGE_ROOT/.local"
+export PATH="$ORANGE_PREFIX/bin:$PATH"
+export LD_LIBRARY_PATH="$ORANGE_PREFIX/lib:$ORANGE_PREFIX/lib/flexric${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LIBRARY_PATH="$ORANGE_PREFIX/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
+export CPLUS_INCLUDE_PATH="$ORANGE_PREFIX/include:$ORANGE_PREFIX/include/e2sim${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"
+export CMAKE_PREFIX_PATH="$ORANGE_PREFIX${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
+export CCACHE_DIR="$ORANGE_ROOT/.cache/ccache"
