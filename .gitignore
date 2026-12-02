@@ -1,0 +1,16 @@
+/flexric/
+/ns-O-RAN-flexric/
+/.local/
+/.cache/
+/logs/
+/build-support/
+/references/O-RAN_CMF_CM2023/
+/results/
+/artigoref/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.log
