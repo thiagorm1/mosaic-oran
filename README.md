@@ -1,46 +1,64 @@
-# Orange-Nuclear 
+# Mosaic O-RAN
 
-Ambiente e bancada de pesquisa para simulação de redes 5G e controle inteligente em arquitetura **Open RAN (O-RAN)**, integrando o simulador de rede **ns-3** ao controlador **FlexRIC** (Near-RT RIC).
+Bancada de pesquisa para estudar mitigação de conflitos entre xApps MRO e MLB em uma rede O-RAN simulada. O projeto integra ns-3, FlexRIC e uma implementação experimental de CMF baseada no artigo de Adamczyk e Kliks, *Conflict Mitigation Framework and Conflict Detection in O-RAN Near-RT RIC* (DOI: 10.1109/MCOM.018.2200752).
 
----
+## Arquitetura
 
-## 📌 Visão Geral
+```text
+                   métricas KPM                       decisões RC
+ns-3 / RAN + agente E2 ───────────► FlexRIC / Near-RT RIC ───────────► RAN
+                                          ▲        │
+                                          │        ▼
+                                    xApps MRO e MLB
+                                          │
+                              CMF: detecção e prioridades
+```
 
-O projeto **`orange_nuclear`** reúne ferramentas e cenários de teste para experimentação e validação de algoritmos em redes celulares abertas e desagregadas. A bancada compreende:
+O cenário de sistema simula células, usuários, mobilidade, tráfego e indicadores de rede. Os xApps MRO e MLB propõem parâmetros de mobilidade e balanceamento; o CMF detecta conflitos diretos e indiretos e aplica a prioridade configurada. No backend `e2`, métricas e controles passam pelo FlexRIC, por dois processos xApp e pelo agente E2. O perfil RC usado é experimental e específico desta bancada. Também há um backend interno, em que os controladores executam no próprio simulador.
 
-* **Simulação de Acesso via Rádio (RAN):** Pilha do **ns-3** com extensões 5G mmWave/NR e agente E2 (`mmwave-LENA-oran`).
-* **Controlador Near-RT RIC:** **FlexRIC** da EURECOM com suporte ao protocolo E2AP e Service Models (E2SM-KPM para métricas e E2SM-RC para controle).
-* **Casos de Uso e Verticais:** Suporte a fluxos de tráfego de vigilância (eMBB), redes massivas de sensores/IoT (mMTC) e mobilidade veicular (V2X / CARLA).
-* **Camada de Inteligência:** Estrutura para treino e avaliação de algoritmos de alocação de recursos (PRB slicing), economia de energia e resolução de conflitos via Aprendizado por Reforço (DRL / MARL).
+O código em [experiments/cmf](experiments/cmf/README.md) contém o cenário, os controladores, a integração E2, a análise, os testes e os executores de simulações e lotes. [scripts](scripts) reúne comandos de compilação e testes. Resultados, logs, dependências baixadas e artefatos compilados permanecem locais e não são versionados.
 
----
+## Instalação
 
-## 📂 Como Instalar e Replicar o Ambiente
+Use Linux e instale as dependências descritas no [guia de instalação](Guia%20de%20Instalação%20e%20Replicação.md). Consulte também [INSTALLACAO.md](INSTALLACAO.md) para as versões usadas e as adaptações desta bancada. O script de compilação pressupõe que os fontes externos e suas dependências já foram baixados nos diretórios indicados nesses documentos; ele não faz o download deles.
 
-Se você está configurando este ambiente em uma máquina nova (Ubuntu 22.04 LTS ou 24.04 LTS), consulte o nosso roteiro passo a passo:
-
-👉 **[Guia de Instalação e Replicação do Ambiente](./Guia%20de%20Instalação%20e%20Replicação.md)**
-
-O guia cobre:
-1. Instalação de dependências do sistema (`gcc`, `g++`, `cmake`, `ninja`, `libsctp-dev`, `swig`).
-2. Compilação do compilador ASN.1 (`asn1c`) patchado para O-RAN.
-3. Compilação e instalação das bibliotecas do **FlexRIC**.
-4. Compilação da extensão **ns-3** com conector O-RAN.
-5. Configuração de variáveis de ambiente (`LD_LIBRARY_PATH`).
-
----
-
-## 🚀 Teste Rápido de Comunicação E2
-
-Com o ambiente devidamente instalado, o teste fim a fim de validação é feito em dois terminais:
-
-**1. Terminal 1 — Subir o Near-RT RIC:**
 ```bash
-cd ~/orange_nuclear/flexric/build/examples/ric
-./nearRT-RIC
+bash scripts/build.sh
 ```
-**2. Terminal 2 — Disparar o nó simulador ns-3:**
+
+Para testar a comunicação E2 básica, execute em dois terminais, a partir da raiz:
+
+```bash
+# Terminal 1
+bash scripts/run-ric.sh
 ```
-cd ~/orange_nuclear/ns-O-RAN-flexric/mmwave-LENA-oran
-./ns3 run scratch/scenario-zero-with_parallel_loging
+
+```bash
+# Terminal 2
+bash scripts/run-scenario.sh --simTime=1 --N_MmWaveEnbNodes=1 --N_Ues=1
 ```
+
+## Fluxo de experimentação
+
+1. Prepare e compile as dependências. Consulte o [guia do experimento](experiments/cmf/README.md) para opções e hipóteses.
+2. Reanalise os dados publicados ou execute uma nova simulação:
+
+   ```bash
+   python3 experiments/cmf/run.py reference
+   python3 experiments/cmf/run.py simulate --backend e2 \
+     --config experiments/cmf/config-calibrated.json --name artigo-calibrado
+   ```
+
+3. Para um lote pareado de 500 rodadas, inicie e acompanhe em outro terminal:
+
+   ```bash
+   python3 experiments/cmf/batch.py start --rounds 500 --start-seed 10000
+   python3 experiments/cmf/monitor.py
+   ```
+
+   Cada rodada executa os três modos com a mesma semente. O lote roda em segundo plano; `Ctrl+C` no monitor não o interrompe. Em caso de interrupção, retome usando `python3 experiments/cmf/batch.py resume --batch results/<data-hora>`.
+4. Consulte `results/<data-hora>/` para configurações, logs, métricas, validações e relatórios. As médias de lote consideram rodadas completas e pareadas.
+
+Execute os testes com `bash scripts/test-cmf.sh`. Os testes E2 adicionais dependem do FlexRIC compilado.
+
+O perfil calibrado foi ajustado aos agregados publicados e não constitui reprodução independente. O simulador original não foi disponibilizado integralmente; por isso, o modelo incorpora hipóteses e apresenta diferenças numéricas. A satisfação exibida pelo monitor considera chamadas admitidas. As definições dos indicadores, limitações, configurações e procedimentos de validação estão em [experiments/cmf/README.md](experiments/cmf/README.md) e [VALIDACAO.md](experiments/cmf/VALIDACAO.md).
